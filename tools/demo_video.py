@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -114,29 +115,68 @@ def main() -> int:
             device_scale_factor=1,
         )
         page = ctx.new_page()
-        page.add_init_script(
-            CURSOR_JS + "\n" + INTRO_JS.replace("%LOGO%", logo_uri)
-        )
         page.goto(APP, wait_until="domcontentloaded", timeout=180_000)
-        page.wait_for_selector(".ps-h1", timeout=180_000)
-        page.wait_for_timeout(1800)
-        page.evaluate("window.__psIntro.style.opacity = '0'")
-        page.wait_for_timeout(900)
-        page.evaluate("window.__psIntro.remove()")
-        page.wait_for_timeout(500)
-        page.evaluate(CURSOR_JS)  # 兜底：确保录屏里有可见光标
-        print("cursor ready:", page.evaluate("!!window.__psCursor && window.__psCursor.isConnected"))
 
-        # 1. 光标移到输入框，慢慢敲网址
-        box = page.locator('div[data-testid="stTextInput"] input').first.bounding_box()
+        # Streamlit Cloud 会把应用放进同源的 /~/ 子 iframe；本地则直接在主框架。
+        # 所有 DOM 操作都必须落在 app 框架上，鼠标坐标再补外层 iframe 的偏移。
+        app = None
+        for _ in range(90):
+            for fr in page.frames:
+                url = fr.url
+                if "/component/" in url:
+                    continue
+                if "127.0.0.1" in url or "/~/" in url or url.startswith("http://localhost"):
+                    try:
+                        fr.wait_for_selector(".ps-h1", timeout=2000)
+                        app = fr
+                        break
+                    except Exception:
+                        pass
+            if app is not None:
+                break
+            page.wait_for_timeout(2000)
+        if app is None:
+            raise RuntimeError("等待 .ps-h1 超时：应用框架未出现")
+
+        offset = {"x": 0, "y": 0}
+        if app != page.main_frame:
+            offset = page.evaluate(
+                """() => {
+                    const fs = [...document.querySelectorAll('iframe')]
+                      .map(f => ({f, r: f.getBoundingClientRect()}))
+                      .filter(x => x.r.width > 800);
+                    if (!fs.length) return {x: 0, y: 0};
+                    fs.sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height);
+                    return {x: fs[0].r.x, y: fs[0].r.y};
+                }"""
+            )
+
+        # 直接注入选定的应用框架，去掉"仅顶层框架"守卫（云端应用本身在子 iframe 里）
+        cursor_js = re.sub(r"if \(window\.top !== window\.self\)[^\n]*\n", "", CURSOR_JS)
+        intro_js = re.sub(
+            r"if \(window\.top !== window\.self\)[^\n]*\n",
+            "",
+            INTRO_JS.replace("%LOGO%", logo_uri),
+        )
+        app.evaluate(intro_js)
+        page.wait_for_timeout(1800)
+        app.evaluate("window.__psIntro.style.opacity = '0'")
+        page.wait_for_timeout(900)
+        app.evaluate("window.__psIntro.remove()")
+        page.wait_for_timeout(500)
+        app.evaluate(cursor_js)  # 兜底：确保录屏里有可见光标
+        print("cursor ready:", app.evaluate("!!window.__psCursor && window.__psCursor.isConnected"))
+
+        # 1. 光标移到输入框，慢慢敲网址（bounding_box 已是相对顶层视口的坐标）
+        box = app.locator('div[data-testid="stTextInput"] input').first.bounding_box()
         glide(page, int(box["x"] + 220), int(box["y"] + box["height"] / 2))
-        page.click('div[data-testid="stTextInput"] input')
+        app.click('div[data-testid="stTextInput"] input')
         page.wait_for_timeout(300)
         page.keyboard.type(target, delay=95)
         page.wait_for_timeout(700)
 
         # 2. 移到按钮、按下
-        btn = page.locator('div[data-testid="stButton"] button').first.bounding_box()
+        btn = app.locator('div[data-testid="stButton"] button').first.bounding_box()
         glide(page, int(btn["x"] + btn["width"] / 2), int(btn["y"] + btn["height"] / 2))
         page.wait_for_timeout(450)
         page.mouse.down()
@@ -144,35 +184,41 @@ def main() -> int:
         page.mouse.up()
 
         # 3. 等抓取 + 首屏图表出来（线上实例冷启动 + 抓取，给足时间）
-        page.wait_for_selector("text=页面体检", timeout=180_000)
+        app.wait_for_selector("text=页面体检", timeout=180_000)
         page.wait_for_timeout(2600)
         glide(page, W // 2, H - 160, steps=18)
         page.wait_for_timeout(1400)
 
-        # 4. 逐段滚动，每段停一下让图表动起来
-        anchors = page.eval_on_selector_all(
-            ".ps-sec", "els => els.map(e => e.getBoundingClientRect().top + window.scrollY)"
-        )
-        for idx, top in enumerate(anchors):
-            current = page.evaluate("window.scrollY")
-            smooth_scroll(page, int(top - 120 - current))
-            page.wait_for_timeout(2400)
+        # 4. 逐段滚动，每段停一下让图表动起来。
+        #    用 scrollIntoView 而不是算 window.scrollY：新版 Streamlit 的滚动条
+        #    在内部容器上，window 根本不滚动。
+        sec_count = app.eval_on_selector_all(".ps-sec", "els => els.length")
+        for idx in range(sec_count):
+            app.evaluate(
+                """(i) => {
+                    const el = document.querySelectorAll('.ps-sec')[i];
+                    if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+                }""",
+                idx,
+            )
+            page.wait_for_timeout(2600)
 
             # 在"结构解剖"这一段把光标移到环形图上，让 tooltip 自己弹出来
             if idx == 1:
                 try:
-                    boxes = page.eval_on_selector_all(
-                        "iframe",
-                        """els => els.map(e => { const r = e.getBoundingClientRect();
-                             return {x: r.x, y: r.y, w: r.width, h: r.height}; })""",
+                    boxes = app.evaluate(
+                        """() => [...document.querySelectorAll('iframe')].map(e => {
+                             const r = e.getBoundingClientRect();
+                             return {x: r.x, y: r.y, w: r.width, h: r.height};
+                           })"""
                     )
                     visible = [b for b in boxes if b["h"] > 120 and 0 <= b["y"] <= 700]
                     if visible:
-                        target = visible[0]
+                        chart = visible[0]
                         glide(
                             page,
-                            int(target["x"] + target["w"] * 0.5),
-                            int(target["y"] + target["h"] * 0.22),
+                            int(offset["x"] + chart["x"] + chart["w"] * 0.5),
+                            int(offset["y"] + chart["y"] + chart["h"] * 0.22),
                             steps=30,
                         )
                         page.wait_for_timeout(2200)
@@ -181,10 +227,14 @@ def main() -> int:
                     pass
 
         # 5. 滚到底看明细与页脚
-        bottom = page.evaluate("document.body.scrollHeight - window.innerHeight")
-        current = page.evaluate("window.scrollY")
-        smooth_scroll(page, int(bottom - current), steps=26, delay=26)
-        page.wait_for_timeout(2600)
+        app.evaluate(
+            """() => {
+                const sc = document.querySelector('[data-testid="stMain"]') ||
+                           document.scrollingElement;
+                sc.scrollTo({top: sc.scrollHeight, behavior: 'smooth'});
+            }"""
+        )
+        page.wait_for_timeout(2800)
 
         video = page.video.path()
         ctx.close()
