@@ -8,6 +8,8 @@
 
 一个可以直接部署到 Streamlit Community Cloud 的网页信息分析应用：**爬虫 → 清洗 → 分析 → 可视化** 全链路自研，55 项单元/集成测试通过。
 
+**线上地址：<https://zx969-pagelens-app-t5tx1a.streamlit.app>** · 也支持免交互透视：`...?url=https://www.python.org&pages=3`
+
 **[▶ 观看 39 秒演示视频](assets/brand/pagelens-demo.mp4)**（输入网址 → 抓取 → 六段图表 → 数据明细）
 
 ![落地页](assets/preview-landing.png)
