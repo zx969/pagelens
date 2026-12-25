@@ -161,7 +161,7 @@ def render_landing() -> None:
         '<div class="ps-footer"><span class="ps-foot-brand">'
         '<img src="' + mark_uri() + '" alt="" /> PAGELENS · 页镜 v1.0</span>'
         "<span>requests · BeautifulSoup · jieba · ECharts 5</span>"
-        "<span>60 项单元测试 / 集成测试</span></div>",
+        "<span>55 项单元测试 / 集成测试</span></div>",
         unsafe_allow_html=True,
     )
 

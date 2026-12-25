@@ -9,12 +9,11 @@
    CDN 三级回退。之所以保留它：
    * ``streamlit-echarts`` 的前端只打包了 ECharts 核心，没有 ``echarts-wordcloud`` 插件，
      词云只能走这条通道；
-   * 组件不可用（依赖没装、企业内网装不上包）时整站仍能出图；
-   * **Streamlit Community Cloud 上组件的静态资源会被子路径代理掉成 404**（实测
-     v1 组件高度恒为 0），因此在云端自动走这条通道，见 ``on_streamlit_cloud()``。
+   * 组件不可用（依赖没装、企业内网装不上包、云端首次启动时的静态资源 404）时
+     整站仍能出图，见下面的 ``PAGELENS_RENDERER`` 开关。
 
 两条通道共用同一套 option，因此图表配置、配色、tooltip 逻辑只有一份。
-开关：环境变量 ``PAGELENS_RENDERER=html`` 强制内置通道、``=native`` 强制组件通道。
+开关：环境变量 ``PAGELENS_RENDERER=html`` 可强制走内置通道。
 """
 
 from __future__ import annotations
@@ -149,26 +148,9 @@ def _dumps(obj: Any) -> str:
 
 
 @lru_cache(maxsize=1)
-def on_streamlit_cloud() -> bool:
-    """是否跑在 Streamlit Community Cloud 上。
-
-    Cloud 会把组件静态资源挂在子路径代理后面，``streamlit-echarts 0.4.0`` 的
-    v1 组件用相对路径 ``./static/...`` 取包，结果全是 404、组件高度为 0（白块）。
-    实测只能靠内置通道，所以在这里做一次运行环境识别。
-    """
-    if os.environ.get("IS_STREAMLIT_CLOUD"):  # Cloud 注入的平台变量
-        return True
-    cwd = os.getcwd().replace("\\", "/")
-    return cwd.startswith("/mount/src")  # Cloud 的工作目录是 /mount/src/<repo>
-
-
-@lru_cache(maxsize=1)
 def native_ready() -> bool:
     """streamlit-echarts 是否可用（可用则优先走官方组件）。"""
     if RENDERER == "html":
-        return False
-    if RENDERER != "native" and on_streamlit_cloud():
-        # 显式写 PAGELENS_RENDERER=native 可强制试组件，便于在云端排障
         return False
     try:
         from streamlit_echarts import st_echarts  # noqa: F401

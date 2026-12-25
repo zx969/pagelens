@@ -6,7 +6,7 @@
 
 > 输入任意网址，抓取它、清洗它，然后用一组 ECharts 图表把"这个页面到底有多少信息、由什么构成、在讲什么"一次说清。
 
-一个可以直接部署到 Streamlit Community Cloud 的网页信息分析应用：**爬虫 → 清洗 → 分析 → 可视化** 全链路自研，60 项单元/集成测试通过。
+一个可以直接部署到 Streamlit Community Cloud 的网页信息分析应用：**爬虫 → 清洗 → 分析 → 可视化** 全链路自研，55 项单元/集成测试通过。
 
 **[▶ 观看 39 秒演示视频](assets/brand/pagelens-demo.mp4)**（输入网址 → 抓取 → 六段图表 → 数据明细）
 
@@ -70,7 +70,7 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 │       ├── logo-*.png        #      1024 / 512 / 256 透明底导出
 │       ├── favicon.png       #      站点图标
 │       └── pagelens-demo.mp4 #      39 秒产品演示视频
-├── tests/                    # ⑥ 单元测试 + 集成测试（60 项）
+├── tests/                    # ⑥ 单元测试 + 集成测试（55 项）
 │   ├── conftest.py           #    起一个本地 HTTP 站点，端到端不依赖外网
 │   ├── fixtures/site/        #    测试用静态站点（两页，含噪声/图片/外链/表格）
 │   ├── test_fetcher.py       #    URL 规整、重试、错误分类、浅爬
@@ -135,7 +135,7 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 ### 4. 模块测试用例 `tests/`
 
 ```bash
-pytest          # 60 passed
+pytest          # 55 passed
 ```
 
 - **爬虫**：URL 规整 4 组参数化、非法输入 5 组、404/500 重试、超时重试、非 HTML、GB2312 编码回退、本地站点浅爬；

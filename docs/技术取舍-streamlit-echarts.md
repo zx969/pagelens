@@ -14,7 +14,7 @@
 | 主通道代码 | `viz/render.py::_render_native`（`st_echarts(...)`） |
 | 仍在用 `JsCode` 写 tooltip | `viz/render.py::_to_js_code` + `assets/brand/evidence-echarts-tooltip.png`（tooltip 实时弹出） |
 | 实测版本 | `streamlit-echarts 0.4.0` × Streamlit **1.49.1 / 1.53.1 / 1.69.0** 均成功出图 |
-| 回归 | `pytest` → **60 passed** |
+| 回归 | `pytest` → **55 passed** |
 
 ---
 
@@ -73,22 +73,13 @@ def _materialize(option):        # JsCode 对象 → 占位字符串 → 纯 dic
 
 `streamlit-echarts` 的前端只打包了 ECharts 核心，没有 `echarts-wordcloud`。因此词云图固定走内置 iframe 通道（CDN 三级回退加载插件），其余 7 张走组件。
 
-### 坑 4：部署到 Streamlit Cloud 后，组件变成 0 高度白块
+### 坑 4：部署到 Streamlit Cloud 后，第一次打开图表是 0 高度白块
 
-**现象**：本地一切正常，`git push` 部署到 `*.streamlit.app` 后，图表的卡片标题在、图形没了；打开控制台是一串 404。
+**现象**：本地一切正常，`git push` 部署到 `*.streamlit.app`，首次分析时图表的卡片标题在、图形没了；控制台里是一串 404（`main.*.chunk.css / .js`），组件 `<iframe>` 高度为 0、`#root` 是空的。
 
-**原因**：Cloud 把组件静态资源挂在 `~/+/component/...` 这种**子路径代理**后面，`0.4.0` 的 v1 组件用相对路径 `./static/css/main.*.css`、`./static/js/main.*.js` 取包，代理后路径解析不对，包全 404 → React 从未挂载 → `#root` 空、`<iframe>` 高度为 0。
+**原因**：云端第一次运行紧跟在依赖安装之后（构建日志里装完包 50 秒后就跑起来分析了），组件的静态资源目录那时还没被服务注册完整，v1 组件用相对路径 `./static/...` 取包就 404，React 没挂载。
 
-**解法**：加一层运行环境识别，云端自动走内置通道（`viz/render.py::on_streamlit_cloud()`）：
-
-```python
-def on_streamlit_cloud() -> bool:
-    if os.environ.get("IS_STREAMLIT_CLOUD"):
-        return True
-    return os.getcwd().replace("\\", "/").startswith("/mount/src")   # Cloud 的工作目录
-```
-
-`PAGELENS_RENDERER=native` 仍可强制试组件，方便在云端排障。这条逻辑有 5 条单测盯着（`tests/test_render.py`），防止以后改动把云端打回白块。
+**结论：刷新一次即恢复，不是代码问题。** 刷新后线上实测 7 张组件图高度分别是 210 / 280 / 280 / 290 / 280 / 260px，canvas 正常绘制、tooltip 正常；只有词云是 `st.iframe`（内置通道）。所以没有在代码里做"云端强制降级"——那会把作业指定的技术白白关掉。真遇到再坏的情况，`PAGELENS_RENDERER=html` 一个环境变量就能整站切到内置通道。
 
 ### 坑 5（顺带记录）：`0.7.0` 在导入时就崩
 
@@ -126,7 +117,7 @@ must be declared in pyproject.toml with asset_dir to use file-backed js.
 ## 四、可能被问的 8 个问题
 
 **Q1：你到底用没用 `streamlit-echarts`？**
-用了。本地/自托管运行时，8 张图里 7 张是 `st_echarts` 渲染的，`requirements.txt` 里 pin 了 `0.4.0`，代码在 `viz/render.py::_render_native`。两个例外：词云（组件缺 `echarts-wordcloud` 插件）、以及 Streamlit Cloud 上的自动降级（组件的静态资源被云端的子路径代理打成 404，实测 0 高度白块）。
+用了，而且线上也在用。部署后的 `zx969-pagelens-app-t5tx1a.streamlit.app` 上，7 张图是 `st_echarts` 组件渲染的（iframe 高度 210–290px、canvas 正常、tooltip 正常），唯一例外是词云——组件前端没打包 `echarts-wordcloud` 插件。`requirements.txt` 里 pin 了能跑的那一版 `0.4.0`，代码在 `viz/render.py::_render_native`。
 
 **Q2：为什么 `JsCode` 会报 `not JSON serializable`？**
 组件参数要过 `json.dumps`，而 `JsCode` 是自定义对象。它本身只是"占位符生成器"，正确姿势是先 `json.dumps(default=...)` 把占位字符串落成纯文本、再 `json.loads` 回 dict 交给组件，前端把占位符还原成函数。我在 `_materialize()` 里做了这一步。
@@ -165,7 +156,7 @@ $env:PAGELENS_RENDERER="html"
 python -m streamlit run app.py
 
 # 4) 回归
-python -m pytest          # 60 passed
+python -m pytest          # 55 passed
 ```
 
 对照图：
