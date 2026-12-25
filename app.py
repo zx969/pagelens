@@ -403,10 +403,32 @@ def render_report(data: dict) -> None:
             st.dataframe(frame, use_container_width=True, height=300)
     with tabs[2]:
         frame = pd.DataFrame(data["pages"])
-        st.dataframe(frame, use_container_width=True, height=240)
+        if frame.empty:
+            st.caption("没有页面数据。")
+        else:
+            frame = frame.rename(columns={
+                "url": "地址",
+                "title": "标题",
+                "chars": "正文字符",
+                "links": "链接数",
+                "images": "图片数",
+                "bytes": "HTML 字节",
+            })
+            st.dataframe(frame, use_container_width=True, height=240)
     with tabs[3]:
-        frame = pd.DataFrame(data["keywords"], columns=["词", "出现次数"])
-        st.dataframe(frame, use_container_width=True, height=300)
+        # 分析层为词云输出的是 {"name", "value"}，这里映射回中文列名；
+        # 兼容直接给 (词, 次数) 元组列表的情况。
+        raw_keywords = data["keywords"]
+        if raw_keywords and isinstance(raw_keywords[0], dict):
+            frame = pd.DataFrame(raw_keywords).rename(
+                columns={"name": "词", "value": "出现次数"}
+            )
+        else:
+            frame = pd.DataFrame(raw_keywords, columns=["词", "出现次数"])
+        if frame.empty:
+            st.caption("没有提取到关键词。")
+        else:
+            st.dataframe(frame[["词", "出现次数"]], use_container_width=True, height=300)
 
     st.download_button(
         "下载完整报告 JSON",
