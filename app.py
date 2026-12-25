@@ -24,6 +24,7 @@ ROOT = Path(__file__).parent
 CSS = ROOT / "assets" / "styles.css"
 BRAND_MARK = ROOT / "assets" / "brand" / "favicon-64.png"
 HERO_SHOT = ROOT / "assets" / "brand" / "hero-shot.jpg"
+DEMO_VIDEO = ROOT / "assets" / "brand" / "pagelens-demo.mp4"
 
 st.set_page_config(
     page_title="页镜 PageLens · 网页结构透视",
@@ -162,8 +163,41 @@ def render_showcase() -> None:
     )
 
 
+def render_demo() -> None:
+    """落地页演示区：静音循环自动播放的真实操作录屏。"""
+    if not DEMO_VIDEO.exists():
+        return
+    st.markdown(
+        """
+        <div class="ps-demo-head">
+          <span class="ps-demo-kicker">DEMO · 36s · 真实操作录屏</span>
+          <h3>从一个网址，到六段结构报告</h3>
+          <p>输入 <code>python.org</code> 后完整走一遍：页面体检、结构解剖、正文提纯、
+             词汇链接、阅读节奏与数据明细。视频静音循环，可暂停、拖动进度或全屏观看。</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    with st.container(key="ps-demo"):
+        st.video(str(DEMO_VIDEO), autoplay=True, muted=True, loop=True)
+    st.markdown(
+        """
+        <div class="ps-demo-chips">
+          <span>01 页面体检</span>
+          <span>02 结构解剖</span>
+          <span>03 内容提纯</span>
+          <span>04 词汇链接</span>
+          <span>05 阅读节奏</span>
+          <span>06 数据明细</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_landing() -> None:
     render_showcase()
+    render_demo()
     st.markdown(
         """
         <div class="ps-steps">
