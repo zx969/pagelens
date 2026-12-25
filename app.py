@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 from functools import lru_cache
+from html import escape as esc
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +18,7 @@ import streamlit as st
 
 from core.analyzer import build_report
 from core.fetcher import FetchError, crawl_site, normalize_url
+from core.summary import build_summary
 from viz import charts
 from viz.render import render_chart
 
@@ -232,7 +234,7 @@ def render_landing() -> None:
         '<div class="ps-footer"><span class="ps-foot-brand">'
         '<img src="' + mark_uri() + '" alt="" /> PAGELENS · 页镜 v1.0</span>'
         "<span>requests · BeautifulSoup · jieba · ECharts 5</span>"
-        "<span>55 项单元测试 / 集成测试</span></div>",
+        "<span>58 项单元测试 / 集成测试</span></div>",
         unsafe_allow_html=True,
     )
 
@@ -296,12 +298,52 @@ def render_diagnostics(health: dict) -> None:
     )
 
 
+def render_summary(summary: dict) -> None:
+    """报告顶部的智能概述卡片：结论、定性标签、解读与建议。"""
+    if not summary:
+        return
+
+    tag_html = "".join(
+        f'<span class="ps-sum-tag {esc(tag.get("tone", "neutral"))}">'
+        f'<i></i><em>{esc(tag.get("label", ""))}</em>'
+        f"<b>{esc(tag.get('value', ''))}</b></span>"
+        for tag in summary.get("tags", [])
+    )
+    paragraph_html = "".join(f"<p>{esc(p)}</p>" for p in summary.get("paragraphs", []))
+    tip_html = "".join(f"<li>{esc(tip)}</li>" for tip in summary.get("suggestions", []))
+
+    st.markdown(
+        f"""
+        <section class="ps-summary">
+          <div class="ps-sum-top">
+            <span class="ps-sum-badge">✦ 智能概述</span>
+            <span class="ps-sum-note">基于本次抓取、清洗与评分指标自动生成</span>
+          </div>
+          <h3>{esc(summary.get("headline", ""))}</h3>
+          <div class="ps-sum-tags">{tag_html}</div>
+          <div class="ps-sum-grid">
+            <div class="ps-sum-col">
+              <div class="ps-sum-col-h">内容解读</div>
+              {paragraph_html}
+            </div>
+            <div class="ps-sum-col ps-sum-tips">
+              <div class="ps-sum-col-h">优先建议</div>
+              <ul>{tip_html}</ul>
+            </div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_report(data: dict) -> None:
     site, kpi, health = data["site"], data["kpi"], data["health"]
     alt_ok = sum(1 for row in data["tables"]["images"] if row["alt"] != "（缺失）")
 
     render_site_bar(site, kpi)
     render_kpis(kpi, site, data["links"], alt_ok)
+    render_summary(data.get("summary") or build_summary(data))
 
     # 01 体检
     section("01", "页面体检", "SEO 基础项 · 正文密度 · 无障碍")

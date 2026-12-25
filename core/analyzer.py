@@ -13,6 +13,7 @@ from typing import Iterable
 from .cleaner import CleanResult
 from .fetcher import CrawlReport
 from .parser import PageDoc
+from .summary import build_summary
 
 ELEMENT_FAMILIES = [
     ("文本段落", ("p", "li", "blockquote", "pre", "dd", "figcaption")),
@@ -175,7 +176,7 @@ def analyze(report: CrawlReport, docs: list[PageDoc], cleans: list[CleanResult])
         for img in d.images
     ][:200]
 
-    return {
+    result = {
         "site": {
             "url": root.url,
             "final_url": root.final_url,
@@ -213,6 +214,8 @@ def analyze(report: CrawlReport, docs: list[PageDoc], cleans: list[CleanResult])
         "clean_stats": root_clean.stats,
         "removed_duplicates": root_clean.removed_duplicates,
     }
+    result["summary"] = build_summary(result)
+    return result
 
 
 def build_report(report: CrawlReport) -> dict:

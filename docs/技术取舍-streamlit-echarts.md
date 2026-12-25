@@ -14,7 +14,7 @@
 | 主通道代码 | `viz/render.py::_render_native`（`st_echarts(...)`） |
 | 仍在用 `JsCode` 写 tooltip | `viz/render.py::_to_js_code` + `assets/brand/evidence-echarts-tooltip.png`（tooltip 实时弹出） |
 | 实测版本 | `streamlit-echarts 0.4.0` × Streamlit **1.49.1 / 1.53.1 / 1.69.0** 均成功出图 |
-| 回归 | `pytest` → **55 passed** |
+| 回归 | `pytest` → **58 passed** |
 
 ---
 
@@ -156,7 +156,7 @@ $env:PAGELENS_RENDERER="html"
 python -m streamlit run app.py
 
 # 4) 回归
-python -m pytest          # 55 passed
+python -m pytest          # 58 passed
 ```
 
 对照图：

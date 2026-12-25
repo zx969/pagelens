@@ -6,7 +6,7 @@
 
 > 输入任意网址，抓取它、清洗它，然后用一组 ECharts 图表把"这个页面到底有多少信息、由什么构成、在讲什么"一次说清。
 
-一个可以直接部署到 Streamlit Community Cloud 的网页信息分析应用：**爬虫 → 清洗 → 分析 → 可视化** 全链路自研，55 项单元/集成测试通过。
+一个可以直接部署到 Streamlit Community Cloud 的网页信息分析应用：**爬虫 → 清洗 → 分析 → 可视化** 全链路自研，58 项单元/集成测试通过。
 
 **线上地址：<https://zx969-pagelens-app-t5tx1a.streamlit.app>** · 也支持免交互透视：`...?url=https://www.python.org&pages=3`
 
@@ -21,8 +21,11 @@
 输入一个网址，30 秒内得到三样东西：
 
 1. **信息总量**：有效正文字符、有效词数、链接数、图片数、预计阅读时长；
-2. **可视化摘要**：8 张同色系图表，覆盖结构、体积、词汇、链接、节奏、健康度六个维度；
-3. **可核对的数据**：链接明细 / 图片明细 / 页面清单 / 词汇表，一键导出 CSV 与完整 JSON。
+2. **智能概述**：根据 KPI、健康度、词频、结构与节奏自动生成结论、定性标签和优先建议；
+3. **可视化摘要**：8 张同色系图表，覆盖结构、体积、词汇、链接、节奏、健康度六个维度；
+4. **可核对的数据**：链接明细 / 图片明细 / 页面清单 / 词汇表，一键导出 CSV 与完整 JSON。
+
+![智能概述](assets/preview-summary.png)
 
 ![分析结果](assets/preview-report.png)
 
@@ -60,7 +63,8 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 │   ├── fetcher.py            #    请求、重试、编码识别、robots、站点浅爬
 │   ├── parser.py             #    HTML → PageDoc（标题/层级/链接/图片/体积/标签频次）
 │   ├── cleaner.py            #    去噪、去重、切句、jieba 分词、停用词、提纯账本
-│   └── analyzer.py           #    汇总报告：KPI、构成、词频、链接、健康度评分
+│   ├── analyzer.py           #    汇总报告：KPI、构成、词频、链接、健康度评分
+│   └── summary.py            #    规则式智能概述：结论、定性标签与优先建议
 ├── viz/                      # ⑤ 可视化
 │   ├── charts.py             #    8 个 ECharts option 构造函数（纯字典，可单测）
 │   └── render.py             #    双通道：st_echarts（默认）/ 内置 iframe（词云 + 降级）
@@ -72,13 +76,14 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 │       ├── logo-*.png        #      1024 / 512 / 256 透明底导出
 │       ├── favicon.png       #      站点图标
 │       └── pagelens-demo.mp4 #      36 秒产品演示视频（落地页内嵌）
-├── tests/                    # ⑥ 单元测试 + 集成测试（55 项）
+├── tests/                    # ⑥ 单元测试 + 集成测试（58 项）
 │   ├── conftest.py           #    起一个本地 HTTP 站点，端到端不依赖外网
 │   ├── fixtures/site/        #    测试用静态站点（两页，含噪声/图片/外链/表格）
 │   ├── test_fetcher.py       #    URL 规整、重试、错误分类、浅爬
 │   ├── test_parser.py        #    标题/层级/链接分类/图片 alt/脚本统计
 │   ├── test_cleaner.py       #    空白折叠、去重、切句、分词、提纯单调性
 │   ├── test_analyzer.py      #    报告字段、派生指标自洽、图表 option 可序列化
+│   ├── test_summary.py       #    智能概述生成、空报告兜底、薄弱页面建议
 │   └── test_integration.py   #    端到端：抓取→解析→清洗→分析→成图
 ├── tools/
 │   ├── screenshot.py         # 用本机 Edge 截预览图（仅本地验收用，不参与部署）
@@ -137,13 +142,14 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 ### 4. 模块测试用例 `tests/`
 
 ```bash
-pytest          # 55 passed
+pytest          # 58 passed
 ```
 
 - **爬虫**：URL 规整 4 组参数化、非法输入 5 组、404/500 重试、超时重试、非 HTML、GB2312 编码回退、本地站点浅爬；
 - **解析**：标题/描述/lang/canonical、H1-H3 分组、四类链接分类、图片 alt 覆盖率、脚本与样式统计（验证"先统计再 decomposes"的顺序正确）、空页面容错；
 - **清洗**：空白折叠、去重计数、Cookie 识别、切句、停用词过滤、词频排序、提纯账本单调性；
 - **分析**：报告字段完整、构成占比合计为 1、链接分类求和自洽、健康度 0–100、7 项权重正确；
+- **概述**：真实报告可生成结论/标签/建议，空报告不崩，薄内容与 SEO 扣分项能进入建议；
 - **图表**：10 个 option 全部 `json.dumps` 可序列化、瀑布双系列堆叠、词云系列类型、趋势图携带多页负载、空数据不崩；
 - **集成**：本地 HTTP 站点端到端跑通，两次扫描结果稳定一致，渲染模板转义 `</script>`。
 
