@@ -10,7 +10,7 @@
 
 **线上地址：<https://zx969-pagelens-app-t5tx1a.streamlit.app>** · 也支持免交互透视：`...?url=https://www.python.org&pages=3`
 
-**[▶ 观看 39 秒演示视频](assets/brand/pagelens-demo.mp4)**（输入网址 → 抓取 → 六段图表 → 数据明细）
+**[▶ 观看 36 秒演示视频](assets/brand/pagelens-demo.mp4)**（输入网址 → 抓取 → 六段图表 → 数据明细；视频也内嵌在网站落地页，静音循环自动播放）
 
 ![落地页](assets/preview-landing.png)
 
@@ -71,7 +71,7 @@ http://localhost:8501/?url=https://www.python.org&pages=3
 │       ├── logo.svg          #      标志矢量源文件（纸页 + 镜片）
 │       ├── logo-*.png        #      1024 / 512 / 256 透明底导出
 │       ├── favicon.png       #      站点图标
-│       └── pagelens-demo.mp4 #      39 秒产品演示视频
+│       └── pagelens-demo.mp4 #      36 秒产品演示视频（落地页内嵌）
 ├── tests/                    # ⑥ 单元测试 + 集成测试（55 项）
 │   ├── conftest.py           #    起一个本地 HTTP 站点，端到端不依赖外网
 │   ├── fixtures/site/        #    测试用静态站点（两页，含噪声/图片/外链/表格）
@@ -267,17 +267,19 @@ https://pagelens-xxxx.streamlit.app/?url=https://www.python.org&pages=3
 - 导出：`logo-1024/512/256.png`、`favicon.png`，由 `python tools/render_logo.py` 生成
 - 应用位置：顶栏品牌区（`app.py::render_topbar`）、结果页 mini 条、页脚、浏览器标签页图标
 
-**演示视频**（`assets/brand/pagelens-demo.mp4`，39 秒，1440×900 / H.264）：
+**演示视频**（`assets/brand/pagelens-demo.mp4`，36 秒，1440×900 / H.264）：
 
 | 时间 | 内容 |
 | --- | --- |
-| 0–4s | 品牌开场：标志 + 名字 + 一句话定位 |
-| 4–10s | 输入 `python.org`，点击「开始透视」 |
-| 10–20s | 抓取完成，KPI 与 01 页面体检 |
-| 20–33s | 02 结构解剖（悬停出 tooltip）→ 03 内容提纯 → 04 词汇与链接 → 05 阅读节奏 |
-| 33–39s | 06 数据明细与导出、页脚落款 |
+| 0–3s | 品牌开场：标志 + 名字 + 一句话定位 |
+| 3–10s | 输入 `python.org`，点击「开始透视」并等待抓取 |
+| 10–18s | 抓取完成，KPI 与 01 页面体检 |
+| 18–30s | 02 结构解剖（悬停出 tooltip）→ 03 内容提纯 → 04 词汇与链接 |
+| 30–36s | 05 阅读节奏 → 06 数据明细与页脚落款 |
 
-录制脚本在 `tools/demo_video.py`：Playwright 起 1440×900 的窗口，注入一枚可见光标与品牌开场浮层，脚本化地完成"输入 → 点击 → 逐段滚动"，结束后用 ffmpeg 转成 H.264，便于直接贴进汇报 PPT 或课程群。
+视频通过 `app.py::render_demo` 内嵌在落地页产品橱窗下方（`st.video`，静音、循环、自动播放，可暂停/全屏）；mp4 随仓库一起部署，Streamlit Cloud 直接分发，不依赖第三方视频站。
+
+录制脚本在 `tools/demo_video.py`：Playwright 起 1440×900 的窗口，注入一枚可见光标与品牌开场浮层，脚本化地完成"输入 → 点击 → 逐段滚动"，结束后用 ffmpeg 转成 H.264，便于直接贴进汇报 PPT 或课程群。默认录本地 `http://127.0.0.1:8501`；设置环境变量 `PAGELENS_BASE` 可改录线上地址（脚本会自动进入 Cloud 的应用 iframe 并计算坐标偏移）。
 
 ---
 
