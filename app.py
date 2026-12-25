@@ -23,6 +23,7 @@ from viz.render import render_chart
 ROOT = Path(__file__).parent
 CSS = ROOT / "assets" / "styles.css"
 BRAND_MARK = ROOT / "assets" / "brand" / "favicon-64.png"
+HERO_SHOT = ROOT / "assets" / "brand" / "hero-shot.jpg"
 
 st.set_page_config(
     page_title="页镜 PageLens · 网页结构透视",
@@ -51,6 +52,15 @@ def mark_uri() -> str:
         return ""
     blob = base64.b64encode(BRAND_MARK.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{blob}"
+
+
+@lru_cache(maxsize=1)
+def hero_shot_uri() -> str:
+    """落地页橱窗里的产品截图（JPEG，构建期压缩到 ~80KB），同样内联。"""
+    if not HERO_SHOT.exists():
+        return ""
+    blob = base64.b64encode(HERO_SHOT.read_bytes()).decode("ascii")
+    return f"data:image/jpeg;base64,{blob}"
 
 
 def render_topbar() -> None:
@@ -126,7 +136,34 @@ def render_hero() -> None:
     )
 
 
+def render_showcase() -> None:
+    """落地页的产品橱窗：浏览器窗框 + 报告首屏截图 + 悬浮指标。"""
+    shot = hero_shot_uri()
+    if not shot:
+        return
+    st.markdown(
+        f"""
+        <div class="ps-showcase">
+          <div class="ps-showcase-bar">
+            <span class="ps-dot r"></span><span class="ps-dot y"></span><span class="ps-dot g"></span>
+            <span class="ps-url">
+              <b>zx969-pagelens-app</b>.streamlit.app&nbsp;/&nbsp;?url=python.org&amp;pages=1
+            </span>
+          </div>
+          <div class="ps-showcase-body">
+            <img src="{shot}" alt="页镜结构报告示例：KPI、健康度评分与结构图表" />
+            <div class="ps-fade"></div>
+            <span class="ps-float left"><i class="pulse"></i>HTTP 200 · 67 ms · utf-8</span>
+            <span class="ps-float right">健康度 <b>92</b><span class="dim">/ 100 · 优秀</span></span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_landing() -> None:
+    render_showcase()
     st.markdown(
         """
         <div class="ps-steps">

@@ -1,14 +1,19 @@
 """录一段 PageLens / 页镜 的产品演示视频。
 
-做法：Playwright 打开本地 Streamlit，注入一枚"鼠标指针"（录屏里看不到真实光标），
-脚本化地完成 输入网址 -> 点击 -> 等待抓取 -> 逐段滚动看图表 的完整动作，
+做法：Playwright 打开目标站点（默认本地，可用环境变量 PAGELENS_BASE 指向线上），
+注入一枚"鼠标指针"（录屏里看不到真实光标），脚本化地完成
+输入网址 -> 点击 -> 等待抓取 -> 逐段滚动看图表 的完整动作，
 把过程录成 webm，再用 imageio-ffmpeg 自带的 ffmpeg 转成 H.264 mp4。
 
-用法：python tools/demo_video.py [url] [out_basename]
+用法：python tools/demo_video.py [目标网址] [输出名]
+环境变量：
+  PAGELENS_BASE  站点根地址，默认 http://127.0.0.1:8501/
+                 录线上版：$env:PAGELENS_BASE="https://xxx.streamlit.app/"
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -21,7 +26,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "assets" / "brand"
 
-APP = "http://127.0.0.1:8501/"
+APP = os.environ.get("PAGELENS_BASE", "http://127.0.0.1:8501/")
 TARGET_SITE = "python.org"
 W, H = 1440, 900
 
@@ -112,8 +117,8 @@ def main() -> int:
         page.add_init_script(
             CURSOR_JS + "\n" + INTRO_JS.replace("%LOGO%", logo_uri)
         )
-        page.goto(APP, wait_until="networkidle")
-        page.wait_for_selector(".ps-h1", timeout=60_000)
+        page.goto(APP, wait_until="domcontentloaded", timeout=180_000)
+        page.wait_for_selector(".ps-h1", timeout=180_000)
         page.wait_for_timeout(1800)
         page.evaluate("window.__psIntro.style.opacity = '0'")
         page.wait_for_timeout(900)
@@ -138,8 +143,8 @@ def main() -> int:
         page.wait_for_timeout(110)
         page.mouse.up()
 
-        # 3. 等抓取 + 首屏图表出来
-        page.wait_for_selector("text=页面体检", timeout=90_000)
+        # 3. 等抓取 + 首屏图表出来（线上实例冷启动 + 抓取，给足时间）
+        page.wait_for_selector("text=页面体检", timeout=180_000)
         page.wait_for_timeout(2600)
         glide(page, W // 2, H - 160, steps=18)
         page.wait_for_timeout(1400)

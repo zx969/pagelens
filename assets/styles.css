@@ -1,5 +1,5 @@
 /* ============================================================
-   PageScope · 视觉系统
+   页镜 PageLens · 视觉系统
    深色数据台：冷调玻璃卡片 + 极细描边 + 青紫渐变
    ============================================================ */
 
@@ -639,6 +639,121 @@ div[data-testid="stExpander"] summary:hover {
   background: rgba(94, 234, 212, 0.08);
   padding: 1px 6px;
   border-radius: 5px;
+}
+
+/* ---------------- 落地页产品橱窗 ---------------- */
+.ps-showcase {
+  position: relative;
+  margin: 32px auto 2px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.014));
+  box-shadow:
+    0 44px 90px -34px rgba(0, 0, 0, 0.85),
+    0 0 90px -34px rgba(94, 234, 212, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  animation: ps-rise 0.85s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@keyframes ps-rise {
+  from { opacity: 0; transform: translateY(24px) scale(0.992); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ps-showcase-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(9, 12, 22, 0.78);
+}
+
+.ps-dot { width: 10px; height: 10px; border-radius: 50%; }
+.ps-dot.r { background: #ff5f57; }
+.ps-dot.y { background: #febc2e; }
+.ps-dot.g { background: #28c840; }
+
+.ps-url {
+  margin-left: 14px;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #7c869b;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 5px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-url b { color: var(--teal); font-weight: 500; }
+
+.ps-showcase-body {
+  position: relative;
+  max-height: 540px;
+  overflow: hidden;
+  background: #070a12;
+}
+
+.ps-showcase-body img {
+  display: block;
+  width: 100%;
+}
+
+.ps-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 168px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 10, 18, 0), #070a12 94%);
+}
+
+.ps-float {
+  position: absolute;
+  bottom: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #dfe6f5;
+  background: rgba(13, 18, 32, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: ps-floaty 5.5s ease-in-out infinite;
+}
+
+.ps-float.left { left: 26px; }
+.ps-float.right { right: 26px; animation-delay: 1.4s; }
+
+.ps-float .pulse {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.9);
+}
+
+.ps-float b { color: var(--teal); font-weight: 600; }
+.ps-float .dim { color: #7c869b; }
+
+@keyframes ps-floaty {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+@media (max-width: 900px) {
+  .ps-showcase-body { max-height: 380px; }
+  .ps-float { display: none; }
 }
 
 /* ---------------- 表格 & Tab ---------------- */
