@@ -186,18 +186,18 @@ viz/render.py
 
 > 需要一个 GitHub 账号和一个 Streamlit 账号（都免费，可用 GitHub 一键登录）。
 
-### 1. 建 GitHub 仓库
+### 1. GitHub 仓库（已完成）
 
-网页方式：新建 **Public** 仓库 `pagelens`（不要勾选 README，避免冲突）。
+代码已经推到 <https://github.com/zx969/pagelens>（Public，分支 `main`，单次提交 44 个文件）。
 
-命令行方式：
+如需在新机器上重建：
 
 ```bash
 git init
 git add .
-git commit -m "feat: pagelens 网页透视台 v1.0"
+git commit -m "feat: 页镜 PageLens v1.0 — 网页结构透视（抓取/清洗/可视化/测试全链路）"
 git branch -M main
-git remote add origin https://github.com/<你的用户名>/pagelens.git
+git remote add origin https://github.com/zx969/pagelens.git
 git push -u origin main
 ```
 
@@ -209,7 +209,7 @@ git push -u origin main
 
 1. 打开 <https://share.streamlit.io>，用 GitHub 登录并授权；
 2. 点 **Create app** → **Deploy a public app from GitHub**；
-3. 填 Repository `你的用户名/pagelens`、Branch `main`、Main file path `app.py`；
+3. 填 Repository `zx969/pagelens`、Branch `main`、Main file path `app.py`；
 4. （可选）**Advanced settings** 里把 Python 版本选成 3.12；
 5. 点 **Deploy**，首次构建约 2–4 分钟（要装 pandas / lxml / jieba）。
 
