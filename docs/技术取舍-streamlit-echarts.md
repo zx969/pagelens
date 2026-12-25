@@ -14,7 +14,7 @@
 | 主通道代码 | `viz/render.py::_render_native`（`st_echarts(...)`） |
 | 仍在用 `JsCode` 写 tooltip | `viz/render.py::_to_js_code` + `assets/brand/evidence-echarts-tooltip.png`（tooltip 实时弹出） |
 | 实测版本 | `streamlit-echarts 0.4.0` × Streamlit **1.49.1 / 1.53.1 / 1.69.0** 均成功出图 |
-| 回归 | `pytest` → **55 passed** |
+| 回归 | `pytest` → **60 passed** |
 
 ---
 
@@ -73,6 +73,34 @@ def _materialize(option):        # JsCode 对象 → 占位字符串 → 纯 dic
 
 `streamlit-echarts` 的前端只打包了 ECharts 核心，没有 `echarts-wordcloud`。因此词云图固定走内置 iframe 通道（CDN 三级回退加载插件），其余 7 张走组件。
 
+### 坑 4：部署到 Streamlit Cloud 后，组件变成 0 高度白块
+
+**现象**：本地一切正常，`git push` 部署到 `*.streamlit.app` 后，图表的卡片标题在、图形没了；打开控制台是一串 404。
+
+**原因**：Cloud 把组件静态资源挂在 `~/+/component/...` 这种**子路径代理**后面，`0.4.0` 的 v1 组件用相对路径 `./static/css/main.*.css`、`./static/js/main.*.js` 取包，代理后路径解析不对，包全 404 → React 从未挂载 → `#root` 空、`<iframe>` 高度为 0。
+
+**解法**：加一层运行环境识别，云端自动走内置通道（`viz/render.py::on_streamlit_cloud()`）：
+
+```python
+def on_streamlit_cloud() -> bool:
+    if os.environ.get("IS_STREAMLIT_CLOUD"):
+        return True
+    return os.getcwd().replace("\\", "/").startswith("/mount/src")   # Cloud 的工作目录
+```
+
+`PAGELENS_RENDERER=native` 仍可强制试组件，方便在云端排障。这条逻辑有 5 条单测盯着（`tests/test_render.py`），防止以后改动把云端打回白块。
+
+### 坑 5（顺带记录）：`0.7.0` 在导入时就崩
+
+想升级到最新版绕开坑 4 时，撞上的是另一个墙：
+
+```text
+StreamlitAPIException: Component 'streamlit-echarts.streamlit_echarts'
+must be declared in pyproject.toml with asset_dir to use file-backed js.
+```
+
+`0.7.0` 已经迁到 Streamlit 的 components **v2** 协议，但没在 `pyproject.toml` 里声明 `asset_dir`，新版 Streamlit 在 `component()` 注册阶段就拒绝。所以版本必须 **pin 在 `0.4.0`**（v1 协议），这不是偷懒，是能跑的那一版。
+
 ---
 
 ## 二、为什么不"干脆全用自研 iframe"
@@ -98,7 +126,7 @@ def _materialize(option):        # JsCode 对象 → 占位字符串 → 纯 dic
 ## 四、可能被问的 8 个问题
 
 **Q1：你到底用没用 `streamlit-echarts`？**
-用了，8 张图里 7 张是 `st_echarts` 渲染的，`requirements.txt` 里 pin 了 `0.4.0`，代码在 `viz/render.py::_render_native`。唯一例外是词云，因为它依赖 `echarts-wordcloud` 插件，组件包里没有。
+用了。本地/自托管运行时，8 张图里 7 张是 `st_echarts` 渲染的，`requirements.txt` 里 pin 了 `0.4.0`，代码在 `viz/render.py::_render_native`。两个例外：词云（组件缺 `echarts-wordcloud` 插件）、以及 Streamlit Cloud 上的自动降级（组件的静态资源被云端的子路径代理打成 404，实测 0 高度白块）。
 
 **Q2：为什么 `JsCode` 会报 `not JSON serializable`？**
 组件参数要过 `json.dumps`，而 `JsCode` 是自定义对象。它本身只是"占位符生成器"，正确姿势是先 `json.dumps(default=...)` 把占位字符串落成纯文本、再 `json.loads` 回 dict 交给组件，前端把占位符还原成函数。我在 `_materialize()` 里做了这一步。
@@ -119,7 +147,7 @@ ECharts 支持两种渐变写法，一种是 `new echarts.graphic.LinearGradient
 把词云换成"词频 TOP 30 横向条形图"即可，`render_chart()` 里删掉 `wordcloud` 分支，其它不动。这也是我把它设计成"开关"而不是"替代"的原因。
 
 **Q8：这个组件你给它打几分？局限是什么？**
-能满足作业与大部分场景，但 0.4.0 是 2021 年的包：`JsCode` 的用法反直觉（要手动落成占位符）、前端只打包核心（缺插件）、文档示例少。上游如果把它升级到 components v2 协议、把 `JsCode` 做成序列化友好、并允许挂外部插件，这套降级逻辑就可以整段删掉。
+能满足作业与大部分场景，但坑不少：`0.4.0` 是 2021 年的 v1 组件（`JsCode` 要手动落成占位符、前端只打包核心、云端代理下静态资源 404）；`0.7.0` 迁到 v2 却漏了 `pyproject.toml` 的 `asset_dir` 声明，导入即抛异常。上游把这两点补齐（v2 + 正确声明资源目录 + 允许挂插件），我这段降级逻辑就可以整段删掉。
 
 ---
 
@@ -137,7 +165,7 @@ $env:PAGELENS_RENDERER="html"
 python -m streamlit run app.py
 
 # 4) 回归
-python -m pytest          # 55 passed
+python -m pytest          # 60 passed
 ```
 
 对照图：

@@ -1,4 +1,4 @@
-﻿"""PageLens · 页镜 —— Streamlit 主程序。
+"""PageLens · 页镜 —— Streamlit 主程序。
 
 一条链路：输入网址 -> 抓取（可浅爬） -> 解析结构 -> 清洗正文 -> ECharts 成图。
 页面视觉（深色玻璃卡片、渐变数字、极细描边）全部由 assets/styles.css 控制，
@@ -161,7 +161,7 @@ def render_landing() -> None:
         '<div class="ps-footer"><span class="ps-foot-brand">'
         '<img src="' + mark_uri() + '" alt="" /> PAGELENS · 页镜 v1.0</span>'
         "<span>requests · BeautifulSoup · jieba · ECharts 5</span>"
-        "<span>55 项单元测试 / 集成测试</span></div>",
+        "<span>60 项单元测试 / 集成测试</span></div>",
         unsafe_allow_html=True,
     )
 
