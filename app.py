@@ -378,7 +378,7 @@ def render_report(data: dict) -> None:
 
     # 03 内容提纯
     section("03", "内容提纯", "从原始 HTML 到有效正文的损耗")
-    lead("瀑布图是清洗流水线的账本：每一步减掉多少字符，最后剩下多少真正可读的内容。")
+    lead("瀑布图是清洗流水线的账本：前两步主要移除脚本、样式与导航页脚，随后剥离 HTML 标签、空白标点并去重；末值与顶部“有效正文字符”一致。")
     left, right = st.columns([1.28, 1], gap="medium")
     with left:
         render_chart(charts.funnel_waterfall(data["funnel"]), height=290, title="信息提纯瀑布", note="单位：字符")

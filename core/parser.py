@@ -16,6 +16,8 @@ from bs4 import BeautifulSoup
 from .fetcher import FetchResult, absolute_url, same_site
 
 NOISE_TAGS = ("script", "style", "noscript", "svg", "template", "iframe")
+# 导航/页脚/表单属于页面框架：链接和图片仍要单独统计，但不计入正文段落。
+BOILERPLATE_TAGS = ("nav", "header", "footer", "aside", "form")
 BLOCK_TAGS = ("p", "li", "blockquote", "pre", "td", "dd", "figcaption")
 
 
@@ -128,7 +130,7 @@ def parse_page(result: FetchResult) -> PageDoc:
 
     paragraphs: list[str] = []
     for node in soup.find_all(BLOCK_TAGS):
-        if node.find_parent(NOISE_TAGS):
+        if node.find_parent(NOISE_TAGS + BOILERPLATE_TAGS):
             continue
         text = _clean_inline(node.get_text(" "))
         if len(text) >= 12:

@@ -89,5 +89,6 @@ def test_clean_document_stats(index_html):
     assert 0 < clean.stats["type_token_ratio"] <= 1
     assert clean.stats["read_minutes"] > 0
     assert clean.funnel and len(clean.funnel) == 5
+    assert clean.funnel[-1]["value"] == clean.stats["chars"]
     assert clean.keywords
     assert all(word not in ("的", "the") for word, _ in clean.keywords)

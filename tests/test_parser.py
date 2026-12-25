@@ -65,11 +65,21 @@ def test_text_excludes_scripts(index_html):
     assert "网页结构分析示例" in doc.text
 
 
-def test_paragraphs_skip_short_noise():
-    html = "<html><body><p>短</p><p>这是一段足够长的正文段落，用来验证长度过滤逻辑是否生效。</p></body></html>"
+def test_paragraphs_skip_short_noise_and_site_chrome():
+    html = (
+        "<html><body>"
+        "<nav><li>这是导航菜单里的链接文案，不应计入正文段落</li></nav>"
+        "<p>短</p>"
+        "<p>这是一段足够长的正文段落，用来验证长度过滤逻辑是否生效。</p>"
+        "<footer><p>版权所有 © 2026 页镜测试站点，保留所有权利。</p></footer>"
+        "</body></html>"
+    )
     doc = parse_page(make_result(html))
     assert len(doc.paragraphs) == 1
     assert doc.paragraphs[0].startswith("这是一段")
+    joined = "\n".join(doc.paragraphs)
+    assert "导航菜单" not in joined
+    assert "版权所有" not in joined
 
 
 def test_empty_page_is_tolerated():

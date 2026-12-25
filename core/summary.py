@@ -199,10 +199,14 @@ def build_summary(data: dict[str, Any]) -> dict[str, Any]:
         if raw_len:
             if retention < 0.05:
                 quality_bits.append(
-                    f"有效正文仅占原始 HTML 的 {retention:.1%}，脚本、样式或模板噪音占比很高"
+                    f"纯文本约占原始 HTML 体积的 {retention:.1%}；分母包含标签、脚本与样式，"
+                    "占比低不一定代表正文少，也可能是页面框架或前端代码较重"
                 )
             else:
-                quality_bits.append(f"正文保留率约 {retention:.1%}，清洗账本可在“内容提纯”中查看")
+                quality_bits.append(
+                    f"纯文本约占原始 HTML 体积的 {retention:.1%}（分母含标签与脚本），"
+                    "清洗账本可在“内容提纯”中查看"
+                )
     if avg_para:
         if avg_para >= 160:
             quality_bits.append(f"平均段落约 {avg_para:.0f} 字，长段落偏多，适合增加小标题与分段")

@@ -128,8 +128,12 @@ def reading_minutes(cjk_chars: int, latin_words: int = 0, cpm: int = 420, wpm: i
     return round(minutes, 1) if minutes else 0.0
 
 
-def distill_funnel(html: str) -> list[dict]:
-    """量化"从原始 HTML 到有效正文"的每一步损耗。"""
+def distill_funnel(html: str, effective_chars: int | None = None) -> list[dict]:
+    """量化"从原始 HTML 到有效正文"的每一步损耗。
+
+    ``effective_chars`` 由 ``clean_document`` 传入时，最后一步与 KPI 的
+    ``stats["chars"]`` 使用同一结果，避免瀑布图和顶部指标各算各的。
+    """
     raw_len = len(html)
     soup = BeautifulSoup(html, "lxml")
 
@@ -143,7 +147,13 @@ def distill_funnel(html: str) -> list[dict]:
 
     visible = collapse_whitespace(soup.get_text(" "))
     after_text = len(visible)
-    effective = len(strip_punctuation(visible))
+    funnel_effective = len(strip_punctuation(visible))
+    if effective_chars is not None:
+        # 解析器只保留正文块、清洗还会去重，因此以清洗结果为准；
+        # min 仅用于兜底极端 HTML，保证瀑布阶段单调，不改变正常页面数值。
+        effective = min(max(int(effective_chars), 0), after_text)
+    else:
+        effective = funnel_effective
 
     steps = [
         ("原始 HTML", raw_len),
@@ -187,7 +197,7 @@ def clean_document(doc: PageDoc, html: str = "") -> CleanResult:
         "type_token_ratio": round(unique_words / words_total, 3) if words_total else 0.0,
     }
 
-    funnel = distill_funnel(html) if html else []
+    funnel = distill_funnel(html, effective_chars) if html else []
     paragraph_lengths = [len(strip_punctuation(p)) for p in paragraphs][:80]
 
     return CleanResult(
