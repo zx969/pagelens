@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!--
+    PageLens / 页镜 标志
+    方形（旋转 45° 的圆角方块）= 一页纸；圆形 = 一枚镜片；两者交叠处填成实心青色 = 被"看穿"的那一块。
+  -->
+  <defs>
+    <linearGradient id="pl-stroke" x1="10" y1="6" x2="92" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.45" stop-color="#59C2FF"/>
+      <stop offset="1" stop-color="#8B93FF"/>
+    </linearGradient>
+    <linearGradient id="pl-core" x1="40" y1="40" x2="80" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8DF7E4"/>
+      <stop offset="1" stop-color="#4FC7E8"/>
+    </linearGradient>
+    <clipPath id="pl-lens">
+      <circle cx="62" cy="62" r="25"/>
+    </clipPath>
+  </defs>
+
+  <!-- 交叠区域：镜片内部看到的纸页 -->
+  <g clip-path="url(#pl-lens)">
+    <rect x="15" y="15" width="46" height="46" rx="11" transform="rotate(45 38 38)" fill="url(#pl-core)"/>
+  </g>
+
+  <!-- 纸页：旋转 45° 的圆角方块 -->
+  <rect x="15" y="15" width="46" height="46" rx="11" transform="rotate(45 38 38)"
+        fill="none" stroke="url(#pl-stroke)" stroke-width="5.6" stroke-linejoin="round"/>
+
+  <!-- 镜片：圆形 -->
+  <circle cx="62" cy="62" r="25" fill="none" stroke="url(#pl-stroke)" stroke-width="5.6"/>
+</svg>

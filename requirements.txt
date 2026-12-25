@@ -1,0 +1,11 @@
+# ---- PageLens / 页镜 运行依赖（Streamlit Community Cloud 会读这个文件） ----
+streamlit>=1.49,<2.0
+# 图表主通道：作业指定的 streamlit-echarts（tooltip 用 JsCode 写函数）
+streamlit-echarts==0.4.0
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.0
+jieba>=0.42.1
+pandas>=2.1
+# 单测
+pytest>=8.0

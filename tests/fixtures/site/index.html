@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>PageScope 测试站点 · 网页结构分析示例</title>
+  <meta name="description" content="这是一个用于 PageScope 单元测试与集成测试的示例页面，包含导航、正文、图片、表格与外链，用来验证爬虫解析与清洗逻辑。" />
+  <link rel="canonical" href="https://example.com/" />
+  <link rel="stylesheet" href="/static/app.css" />
+  <style>body { margin: 0; } .hero { padding: 40px; }</style>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage"}</script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/about.html">关于我们</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>网页结构分析示例</h1>
+    <p>这个页面用来测试 PageScope 的抓取、解析与数据清洗流程。它包含标题层级、正文段落、列表、图片与表格，能覆盖大部分常见结构。</p>
+    <p>页面分析的核心是把噪音和内容分开。脚本、样式、导航、页脚都属于噪音，它们占据大量字符，却几乎不携带语义信息。</p>
+    <p>清洗之后的正文会被切分成句子，再通过中文分词得到词语，过滤掉停用词后统计词频，最终形成可视化的关键词榜单。</p>
+
+    <h2>测试覆盖的能力</h2>
+    <ul>
+      <li>标题与元描述解析</li>
+      <li>链接的内外链分类</li>
+      <li>图片 alt 覆盖率统计</li>
+      <li>正文密度与阅读时长估算</li>
+    </ul>
+
+    <h2>结构示例</h2>
+    <table>
+      <tr><th>模块</th><th>说明</th></tr>
+      <tr><td>爬虫</td><td>请求、重试、编码识别</td></tr>
+      <tr><td>清洗</td><td>去重、切句、分词</td></tr>
+    </table>
+
+    <img src="/static/cover.png" alt="页面封面示意图" />
+    <img src="/static/icon.png" />
+    <img data-src="/static/lazy.png" alt="懒加载图片" />
+
+    <p>如果想继续了解，可以访问 <a href="https://www.python.org/" rel="noopener">Python 官网</a>
+       或者阅读 <a href="/about.html">关于页面</a>，也可以直接 <a href="#top">回到顶部</a>。</p>
+  </main>
+
+  <footer>
+    <p>版权所有 © 2026 PageScope 测试站点，保留所有权利。</p>
+    <a href="mailto:hi@example.com">联系我们</a>
+  </footer>
+
+  <script src="/static/app.js"></script>
+  <script>window.__DATA__ = { "site": "example" };</script>
+</body>
+</html>
